@@ -27,23 +27,6 @@ export default function Dashboard() {
             <h1 className="text-3xl font-display font-bold tracking-tight text-foreground">
               Mission Control
             </h1>
-            <p className="text-muted-foreground mt-1 font-mono text-sm">
-              System Status: <span className="text-primary">OPTIMAL</span>
-            </p>
-          </div>
-          <div className="flex gap-4 font-mono text-xs text-muted-foreground">
-            <div>
-              <span className="block text-[10px] uppercase tracking-wider opacity-70">Region</span>
-              US-EAST-1
-            </div>
-            <div>
-              <span className="block text-[10px] uppercase tracking-wider opacity-70">Environment</span>
-              PRODUCTION
-            </div>
-            <div>
-              <span className="block text-[10px] uppercase tracking-wider opacity-70">Build</span>
-              v4.2.0-rc1
-            </div>
           </div>
         </div>
 
