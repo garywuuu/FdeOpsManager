@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -6,43 +7,63 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { CheckCircle2, XCircle, AlertTriangle, ChevronRight, PlayCircle, Plus, Bot } from "lucide-react";
+import { CheckCircle2, XCircle, AlertTriangle, ChevronRight, PlayCircle, Plus, Bot, Loader2 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-
-// Empty initial state
-const initialRuns: any[] = [];
+import type { Eval } from "@shared/schema";
 
 export function EvalResults() {
-  const [evalRuns, setEvalRuns] = useState(initialRuns);
+  const queryClient = useQueryClient();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   
-  // Form state
   const [newEval, setNewEval] = useState({
     prompt: "",
     expected: "",
     model: "gpt-4o"
   });
 
+  const { data: evalRuns = [], isLoading } = useQuery<Eval[]>({
+    queryKey: ["/api/evals"],
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async (data: typeof newEval) => {
+      const score = Math.random();
+      const status = score > 0.8 ? 'pass' : score > 0.5 ? 'warn' : 'fail';
+      
+      const response = await fetch("/api/evals", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          prompt: data.prompt,
+          expected: data.expected,
+          actual: "Simulated model response...",
+          score: score.toFixed(2),
+          status: status,
+          model: data.model
+        }),
+      });
+      if (!response.ok) throw new Error("Failed to create eval");
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/evals"] });
+      setIsDialogOpen(false);
+      setNewEval({ prompt: "", expected: "", model: "gpt-4o" });
+    },
+  });
+
   const handleRunEval = (e: React.FormEvent) => {
     e.preventDefault();
-    // Simulate a run result
-    const score = Math.random();
-    const status = score > 0.8 ? 'pass' : score > 0.5 ? 'warn' : 'fail';
-    
-    const run = {
-      id: `run-${Math.floor(Math.random() * 1000)}`,
-      prompt: newEval.prompt,
-      expected: newEval.expected,
-      actual: "Simulated model response...", // In a real app this would come from the model
-      score: score.toFixed(2),
-      status: status,
-      model: newEval.model
-    };
-    
-    setEvalRuns([run, ...evalRuns]);
-    setIsDialogOpen(false);
-    setNewEval({ prompt: "", expected: "", model: "gpt-4o" });
+    createMutation.mutate(newEval);
   };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 h-full">
@@ -54,15 +75,15 @@ export function EvalResults() {
               <div className="flex gap-2">
                 <Tabs defaultValue="all" className="w-[200px]">
                   <TabsList className="grid w-full grid-cols-3 h-7 bg-muted/50">
-                    <TabsTrigger value="all" className="text-xs">All</TabsTrigger>
-                    <TabsTrigger value="pass" className="text-xs">Pass</TabsTrigger>
-                    <TabsTrigger value="fail" className="text-xs">Fail</TabsTrigger>
+                    <TabsTrigger value="all" className="text-xs" data-testid="tab-all">All</TabsTrigger>
+                    <TabsTrigger value="pass" className="text-xs" data-testid="tab-pass">Pass</TabsTrigger>
+                    <TabsTrigger value="fail" className="text-xs" data-testid="tab-fail">Fail</TabsTrigger>
                   </TabsList>
                 </Tabs>
                 
                 <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                   <DialogTrigger asChild>
-                    <Button size="sm" className="gap-2 bg-purple-600 hover:bg-purple-700 text-white border-none h-7">
+                    <Button size="sm" className="gap-2 bg-purple-600 hover:bg-purple-700 text-white border-none h-7" data-testid="button-run-eval">
                       <PlayCircle className="w-3 h-3" /> Run Eval
                     </Button>
                   </DialogTrigger>
@@ -79,6 +100,7 @@ export function EvalResults() {
                           value={newEval.prompt}
                           onChange={(e) => setNewEval({...newEval, prompt: e.target.value})}
                           required
+                          data-testid="input-prompt"
                         />
                       </div>
                       <div className="space-y-2">
@@ -89,10 +111,13 @@ export function EvalResults() {
                           value={newEval.expected}
                           onChange={(e) => setNewEval({...newEval, expected: e.target.value})}
                           required
+                          data-testid="input-expected"
                         />
                       </div>
                       <div className="pt-4 flex justify-end">
-                        <Button type="submit" className="bg-purple-600 hover:bg-purple-700">Run Test</Button>
+                        <Button type="submit" className="bg-purple-600 hover:bg-purple-700" disabled={createMutation.isPending} data-testid="button-submit-eval">
+                          {createMutation.isPending ? "Running..." : "Run Test"}
+                        </Button>
                       </div>
                     </form>
                   </DialogContent>
@@ -113,7 +138,7 @@ export function EvalResults() {
               </div>
             ) : (
               evalRuns.map((run) => (
-                <div key={run.id} className="p-3 rounded border border-border/40 hover:bg-accent/5 transition-colors flex gap-4 items-start group cursor-pointer">
+                <div key={run.id} className="p-3 rounded border border-border/40 hover:bg-accent/5 transition-colors flex gap-4 items-start group cursor-pointer" data-testid={`card-eval-${run.id}`}>
                   <div className="mt-1">
                     {run.status === 'pass' && <CheckCircle2 className="w-4 h-4 text-green-400" />}
                     {run.status === 'fail' && <XCircle className="w-4 h-4 text-red-400" />}
@@ -122,11 +147,11 @@ export function EvalResults() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between mb-1">
                       <span className="text-xs font-mono text-muted-foreground">{run.id}</span>
-                      <Badge variant={run.status === 'fail' ? 'destructive' : 'outline'} className="text-[10px] h-4 px-1">
+                      <Badge variant={run.status === 'fail' ? 'destructive' : 'outline'} className="text-[10px] h-4 px-1" data-testid={`badge-score-${run.id}`}>
                         Score: {run.score}
                       </Badge>
                     </div>
-                    <p className="text-sm font-medium truncate text-foreground/90">{run.prompt}</p>
+                    <p className="text-sm font-medium truncate text-foreground/90" data-testid={`text-eval-prompt-${run.id}`}>{run.prompt}</p>
                     <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground">
                       <span className="uppercase text-[10px] tracking-wider opacity-70">Model: {run.model}</span>
                       <span className="w-1 h-1 rounded-full bg-border" />

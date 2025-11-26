@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -11,43 +12,55 @@ import {
   TableHeader, 
   TableRow 
 } from "@/components/ui/table";
-import { FileText, Plus, Download, ExternalLink, Filter, Search, Calendar } from "lucide-react";
+import { FileText, Plus, Download, ExternalLink, Filter, Search, Calendar, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import bgImage from "@assets/generated_images/dark_abstract_technical_grid_background.png";
+import type { Deliverable } from "@shared/schema";
 
 export default function DeliverablesPage() {
-  const [deliverables, setDeliverables] = useState<any[]>([]);
+  const queryClient = useQueryClient();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [newDeliverable, setNewDeliverable] = useState({
     title: "",
     client: "",
     type: "",
-    dueDate: ""
+    dueDate: "",
+    status: "Draft",
+    assignee: "Unassigned",
+    progress: 0
+  });
+
+  const { data: deliverables = [], isLoading } = useQuery<Deliverable[]>({
+    queryKey: ["/api/deliverables"],
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async (data: typeof newDeliverable) => {
+      const response = await fetch("/api/deliverables", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (!response.ok) throw new Error("Failed to create deliverable");
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/deliverables"] });
+      setIsDialogOpen(false);
+      setNewDeliverable({ title: "", client: "", type: "", dueDate: "", status: "Draft", assignee: "Unassigned", progress: 0 });
+    },
   });
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
-    const item = {
-      id: `del-${Math.floor(Math.random() * 9000) + 1000}`,
-      title: newDeliverable.title,
-      client: newDeliverable.client,
-      type: newDeliverable.type,
-      status: "Draft",
-      dueDate: newDeliverable.dueDate,
-      assignee: "Unassigned",
-      progress: 0
-    };
-    setDeliverables([item, ...deliverables]);
-    setIsDialogOpen(false);
-    setNewDeliverable({ title: "", client: "", type: "", dueDate: "" });
+    createMutation.mutate(newDeliverable);
   };
 
   return (
     <div className="min-h-screen bg-background text-foreground font-sans overflow-hidden relative">
-      {/* Background Texture */}
       <div 
         className="absolute inset-0 opacity-30 pointer-events-none z-0 mix-blend-overlay"
         style={{
@@ -60,7 +73,6 @@ export default function DeliverablesPage() {
       <Sidebar />
       
       <main className="pl-64 min-h-screen relative z-10 p-8 flex flex-col gap-6">
-        {/* Header */}
         <div className="flex items-end justify-between border-b border-border/40 pb-4">
           <div>
             <h1 className="text-3xl font-display font-bold tracking-tight text-foreground">
@@ -75,7 +87,7 @@ export default function DeliverablesPage() {
             
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
               <DialogTrigger asChild>
-                <Button className="gap-2 shadow-lg shadow-primary/20">
+                <Button className="gap-2 shadow-lg shadow-primary/20" data-testid="button-new-deliverable">
                   <Plus className="w-4 h-4" /> New Deliverable
                 </Button>
               </DialogTrigger>
@@ -91,6 +103,7 @@ export default function DeliverablesPage() {
                       value={newDeliverable.title}
                       onChange={e => setNewDeliverable({...newDeliverable, title: e.target.value})}
                       required
+                      data-testid="input-deliverable-title"
                     />
                   </div>
                   <div className="space-y-2">
@@ -100,6 +113,7 @@ export default function DeliverablesPage() {
                       value={newDeliverable.client}
                       onChange={e => setNewDeliverable({...newDeliverable, client: e.target.value})}
                       required
+                      data-testid="input-deliverable-client"
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-4">
@@ -108,8 +122,9 @@ export default function DeliverablesPage() {
                       <Select 
                         value={newDeliverable.type}
                         onValueChange={val => setNewDeliverable({...newDeliverable, type: val})}
+                        required
                       >
-                        <SelectTrigger>
+                        <SelectTrigger data-testid="select-deliverable-type">
                           <SelectValue placeholder="Select type" />
                         </SelectTrigger>
                         <SelectContent>
@@ -127,11 +142,14 @@ export default function DeliverablesPage() {
                         value={newDeliverable.dueDate}
                         onChange={e => setNewDeliverable({...newDeliverable, dueDate: e.target.value})}
                         required
+                        data-testid="input-deliverable-date"
                       />
                     </div>
                   </div>
                   <DialogFooter className="pt-4">
-                    <Button type="submit">Create Deliverable</Button>
+                    <Button type="submit" disabled={createMutation.isPending} data-testid="button-submit-deliverable">
+                      {createMutation.isPending ? "Creating..." : "Create Deliverable"}
+                    </Button>
                   </DialogFooter>
                 </form>
               </DialogContent>
@@ -139,7 +157,6 @@ export default function DeliverablesPage() {
           </div>
         </div>
 
-        {/* Filters */}
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-4 flex-1">
             <div className="relative max-w-md flex-1">
@@ -152,8 +169,11 @@ export default function DeliverablesPage() {
           </div>
         </div>
 
-        {/* Table */}
-        {deliverables.length === 0 ? (
+        {isLoading ? (
+          <div className="flex items-center justify-center h-64">
+            <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+          </div>
+        ) : deliverables.length === 0 ? (
           <Card className="border-dashed border-2 border-border/50 bg-transparent">
             <CardContent className="flex flex-col items-center justify-center h-64 text-center p-6">
               <div className="w-16 h-16 rounded-full bg-muted/30 flex items-center justify-center mb-4">
@@ -185,14 +205,14 @@ export default function DeliverablesPage() {
               </TableHeader>
               <TableBody>
                 {deliverables.map((item) => (
-                  <TableRow key={item.id} className="hover:bg-muted/50 border-border/50 group">
+                  <TableRow key={item.id} className="hover:bg-muted/50 border-border/50 group" data-testid={`row-deliverable-${item.id}`}>
                     <TableCell className="font-mono text-xs text-muted-foreground">
                       {item.id}
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
                         <FileText className="w-4 h-4 text-primary/70" />
-                        <span className="font-medium">{item.title}</span>
+                        <span className="font-medium" data-testid={`text-deliverable-title-${item.id}`}>{item.title}</span>
                       </div>
                     </TableCell>
                     <TableCell>{item.client}</TableCell>

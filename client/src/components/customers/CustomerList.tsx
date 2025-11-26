@@ -1,46 +1,62 @@
 import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Search, Filter, Building2, MoreHorizontal, ExternalLink, Signal } from "lucide-react";
+import { Plus, Search, Filter, Building2, MoreHorizontal, Signal, Loader2 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-
-// Empty initial state
-const initialCustomers: any[] = [];
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import type { Customer } from "@shared/schema";
 
 export function CustomerList() {
-  const [customers, setCustomers] = useState(initialCustomers);
+  const queryClient = useQueryClient();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  
-  // Form state
   const [newCustomer, setNewCustomer] = useState({
     name: "",
     tier: "",
     status: "",
-    arr: ""
+    arr: "",
+    health: 100,
+    lastActive: "Just now"
+  });
+
+  const { data: customers = [], isLoading } = useQuery<Customer[]>({
+    queryKey: ["/api/customers"],
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async (data: typeof newCustomer) => {
+      const response = await fetch("/api/customers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (!response.ok) throw new Error("Failed to create customer");
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/customers"] });
+      setIsDialogOpen(false);
+      setNewCustomer({ name: "", tier: "", status: "", arr: "", health: 100, lastActive: "Just now" });
+    },
   });
 
   const handleCreateCustomer = (e: React.FormEvent) => {
     e.preventDefault();
-    const customer = {
-      id: `cust-${Math.floor(Math.random() * 9000) + 1000}`,
-      name: newCustomer.name,
-      tier: newCustomer.tier,
-      status: newCustomer.status,
-      arr: newCustomer.arr,
-      health: Math.random() > 0.7 ? 100 : Math.random() > 0.4 ? 85 : 60,
-      lastActive: "Just now"
-    };
-    
-    setCustomers([customer, ...customers]);
-    setIsDialogOpen(false);
-    setNewCustomer({ name: "", tier: "", status: "", arr: "" });
+    createMutation.mutate(newCustomer);
   };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -57,7 +73,7 @@ export function CustomerList() {
         
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
-            <Button className="gap-2 shadow-lg shadow-primary/20">
+            <Button className="gap-2 shadow-lg shadow-primary/20" data-testid="button-add-customer">
               <Plus className="w-4 h-4" /> Add Customer
             </Button>
           </DialogTrigger>
@@ -74,6 +90,7 @@ export function CustomerList() {
                   value={newCustomer.name}
                   onChange={(e) => setNewCustomer({...newCustomer, name: e.target.value})}
                   required
+                  data-testid="input-customer-name"
                 />
               </div>
               <div className="grid grid-cols-2 gap-4">
@@ -82,8 +99,9 @@ export function CustomerList() {
                   <Select 
                     value={newCustomer.tier} 
                     onValueChange={(val) => setNewCustomer({...newCustomer, tier: val})}
+                    required
                   >
-                    <SelectTrigger>
+                    <SelectTrigger data-testid="select-tier">
                       <SelectValue placeholder="Select tier..." />
                     </SelectTrigger>
                     <SelectContent>
@@ -98,8 +116,9 @@ export function CustomerList() {
                   <Select 
                     value={newCustomer.status} 
                     onValueChange={(val) => setNewCustomer({...newCustomer, status: val})}
+                    required
                   >
-                    <SelectTrigger>
+                    <SelectTrigger data-testid="select-status">
                       <SelectValue placeholder="Select status..." />
                     </SelectTrigger>
                     <SelectContent>
@@ -118,10 +137,13 @@ export function CustomerList() {
                   value={newCustomer.arr}
                   onChange={(e) => setNewCustomer({...newCustomer, arr: e.target.value})}
                   required
+                  data-testid="input-arr"
                 />
               </div>
               <div className="pt-4 flex justify-end">
-                <Button type="submit">Add Customer</Button>
+                <Button type="submit" disabled={createMutation.isPending} data-testid="button-submit-customer">
+                  {createMutation.isPending ? "Adding..." : "Add Customer"}
+                </Button>
               </div>
             </form>
           </DialogContent>
@@ -158,7 +180,7 @@ export function CustomerList() {
             </TableHeader>
             <TableBody>
               {customers.map((cust) => (
-                <TableRow key={cust.id} className="hover:bg-muted/50 border-border/50 group">
+                <TableRow key={cust.id} className="hover:bg-muted/50 border-border/50 group" data-testid={`row-customer-${cust.id}`}>
                   <TableCell>
                     <div className="flex items-center gap-3">
                       <Avatar className="h-8 w-8 rounded-md border border-border/50 bg-muted">
@@ -167,8 +189,8 @@ export function CustomerList() {
                         </AvatarFallback>
                       </Avatar>
                       <div>
-                        <div className="font-medium text-sm text-foreground">{cust.name}</div>
-                        <div className="text-xs text-muted-foreground font-mono">{cust.id}</div>
+                        <div className="font-medium text-sm text-foreground" data-testid={`text-customer-name-${cust.id}`}>{cust.name}</div>
+                        <div className="text-xs text-muted-foreground font-mono">ID: {cust.id}</div>
                       </div>
                     </div>
                   </TableCell>

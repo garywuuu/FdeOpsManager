@@ -1,22 +1,20 @@
 import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { RefreshCw, Terminal, Database, ArrowRight, Plus, Filter, Search } from "lucide-react";
+import { RefreshCw, Terminal, Database, ArrowRight, Plus, Filter, Search, Loader2 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Card, CardContent } from "@/components/ui/card";
-
-// Empty initial state
-const initialJobs: any[] = [];
+import type { Pipeline } from "@shared/schema";
 
 export function PipelineTable() {
-  const [jobs, setJobs] = useState(initialJobs);
+  const queryClient = useQueryClient();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   
-  // Form state
   const [newJob, setNewJob] = useState({
     name: "",
     type: "",
@@ -24,23 +22,47 @@ export function PipelineTable() {
     dest: ""
   });
 
+  const { data: jobs = [], isLoading } = useQuery<Pipeline[]>({
+    queryKey: ["/api/pipelines"],
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async (data: typeof newJob) => {
+      const response = await fetch("/api/pipelines", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: data.name,
+          type: data.type,
+          source: data.source,
+          dest: data.dest,
+          status: "Waiting",
+          rows: "-",
+          latency: "-"
+        }),
+      });
+      if (!response.ok) throw new Error("Failed to create pipeline");
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/pipelines"] });
+      setIsDialogOpen(false);
+      setNewJob({ name: "", type: "", source: "", dest: "" });
+    },
+  });
+
   const handleCreateJob = (e: React.FormEvent) => {
     e.preventDefault();
-    const job = {
-      id: `job-${Math.floor(Math.random() * 1000)}`,
-      name: newJob.name,
-      type: newJob.type,
-      source: newJob.source,
-      dest: newJob.dest,
-      status: "Waiting", // Initial status
-      rows: "-",
-      latency: "-"
-    };
-    
-    setJobs([job, ...jobs]);
-    setIsDialogOpen(false);
-    setNewJob({ name: "", type: "", source: "", dest: "" });
+    createMutation.mutate(newJob);
   };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -48,13 +70,13 @@ export function PipelineTable() {
         <div className="flex items-center gap-4">
           <div className="relative w-64">
             <Search className="absolute left-2 top-2.5 w-4 h-4 text-muted-foreground" />
-            <Input placeholder="Search pipelines..." className="pl-8 bg-card/50 border-border/50" />
+            <Input placeholder="Search pipelines..." className="pl-8 bg-card/50 border-border/50" data-testid="input-search-pipeline" />
           </div>
         </div>
         
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
-            <Button className="gap-2">
+            <Button className="gap-2" data-testid="button-create-job">
               <Plus className="w-4 h-4" /> Create Job
             </Button>
           </DialogTrigger>
@@ -71,6 +93,7 @@ export function PipelineTable() {
                   value={newJob.name}
                   onChange={(e) => setNewJob({...newJob, name: e.target.value})}
                   required
+                  data-testid="input-pipeline-name"
                 />
               </div>
               <div className="space-y-2">
@@ -79,7 +102,7 @@ export function PipelineTable() {
                   value={newJob.type} 
                   onValueChange={(val) => setNewJob({...newJob, type: val})}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger data-testid="select-type">
                     <SelectValue placeholder="Select type..." />
                   </SelectTrigger>
                   <SelectContent>
@@ -98,6 +121,7 @@ export function PipelineTable() {
                     value={newJob.source}
                     onChange={(e) => setNewJob({...newJob, source: e.target.value})}
                     required
+                    data-testid="input-source"
                   />
                 </div>
                 <div className="space-y-2">
@@ -108,11 +132,14 @@ export function PipelineTable() {
                     value={newJob.dest}
                     onChange={(e) => setNewJob({...newJob, dest: e.target.value})}
                     required
+                    data-testid="input-dest"
                   />
                 </div>
               </div>
               <div className="pt-4 flex justify-end">
-                <Button type="submit">Deploy Pipeline</Button>
+                <Button type="submit" disabled={createMutation.isPending} data-testid="button-submit-pipeline">
+                  {createMutation.isPending ? "Deploying..." : "Deploy Pipeline"}
+                </Button>
               </div>
             </form>
           </DialogContent>
@@ -129,7 +156,7 @@ export function PipelineTable() {
             <p className="text-sm text-muted-foreground max-w-sm mb-6">
               Configure your first ETL or streaming job to start moving data.
             </p>
-            <Button onClick={() => setIsDialogOpen(true)} variant="secondary">
+            <Button onClick={() => setIsDialogOpen(true)} variant="secondary" data-testid="button-create-first-job">
               <Plus className="w-4 h-4 mr-2" /> Create Job
             </Button>
           </CardContent>
@@ -142,7 +169,7 @@ export function PipelineTable() {
               <span>etl_cluster_us_east_1</span>
             </div>
             <div className="flex gap-2">
-               <Button variant="ghost" size="sm" className="h-6 text-[10px] gap-1">
+               <Button variant="ghost" size="sm" className="h-6 text-[10px] gap-1" data-testid="button-refresh">
                  <RefreshCw className="w-3 h-3" /> Refresh
                </Button>
             </div>
@@ -160,11 +187,11 @@ export function PipelineTable() {
             </TableHeader>
             <TableBody>
               {jobs.map((job) => (
-                <TableRow key={job.id} className="hover:bg-muted/50 border-border/50 group">
+                <TableRow key={job.id} className="hover:bg-muted/50 border-border/50 group" data-testid={`row-pipeline-${job.id}`}>
                   <TableCell className="font-mono text-sm font-medium text-foreground">
                     <div className="flex items-center gap-2">
                       <Database className="w-3 h-3 text-muted-foreground" />
-                      {job.name}
+                      <span data-testid={`text-pipeline-name-${job.id}`}>{job.name}</span>
                     </div>
                   </TableCell>
                   <TableCell>
@@ -183,7 +210,7 @@ export function PipelineTable() {
                       job.status === 'Healthy' ? 'bg-green-500/10 text-green-400 border-green-500/20' :
                       job.status === 'Failed' ? 'bg-red-500/10 text-red-400 border-red-500/20' :
                       'bg-zinc-500/10 text-zinc-400 border-zinc-500/20'
-                    }`}>
+                    }`} data-testid={`status-pipeline-${job.id}`}>
                       {job.status}
                     </div>
                   </TableCell>
