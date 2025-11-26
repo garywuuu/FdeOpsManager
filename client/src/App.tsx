@@ -5,11 +5,17 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/dashboard";
+import WorkflowsPage from "@/pages/workflows";
+import PipelinesPage from "@/pages/pipelines";
+import EvalsPage from "@/pages/evals";
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Dashboard} />
+      <Route path="/workflows" component={WorkflowsPage} />
+      <Route path="/pipelines" component={PipelinesPage} />
+      <Route path="/evals" component={EvalsPage} />
       <Route component={NotFound} />
     </Switch>
   );
