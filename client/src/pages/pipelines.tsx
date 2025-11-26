@@ -1,7 +1,5 @@
 import { Sidebar } from "@/components/layout/Sidebar";
 import { PipelineTable } from "@/components/pipelines/PipelineTable";
-import { Button } from "@/components/ui/button";
-import { Plus, Database } from "lucide-react";
 import bgImage from "@assets/generated_images/dark_abstract_technical_grid_background.png";
 
 export default function PipelinesPage() {
@@ -24,27 +22,24 @@ export default function PipelinesPage() {
             <h1 className="text-2xl font-display font-bold text-foreground">Data Pipelines</h1>
             <p className="text-muted-foreground text-sm mt-1">ETL jobs, data syncs, and stream processing monitors.</p>
           </div>
-          <Button className="gap-2">
-            <Plus className="w-4 h-4" /> Create Job
-          </Button>
         </div>
 
         <div className="grid grid-cols-4 gap-4 mb-2">
            <div className="bg-card/50 border border-border/50 p-4 rounded-lg">
              <div className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Total Throughput</div>
-             <div className="text-2xl font-mono font-bold text-primary">45.2 MB/s</div>
+             <div className="text-2xl font-mono font-bold text-primary">-</div>
            </div>
            <div className="bg-card/50 border border-border/50 p-4 rounded-lg">
              <div className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Active Connections</div>
-             <div className="text-2xl font-mono font-bold text-foreground">842</div>
+             <div className="text-2xl font-mono font-bold text-foreground">-</div>
            </div>
            <div className="bg-card/50 border border-border/50 p-4 rounded-lg">
              <div className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Error Rate</div>
-             <div className="text-2xl font-mono font-bold text-green-400">0.02%</div>
+             <div className="text-2xl font-mono font-bold text-green-400">-</div>
            </div>
            <div className="bg-card/50 border border-border/50 p-4 rounded-lg">
              <div className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Data Lag</div>
-             <div className="text-2xl font-mono font-bold text-foreground">12ms</div>
+             <div className="text-2xl font-mono font-bold text-foreground">-</div>
            </div>
         </div>
 
