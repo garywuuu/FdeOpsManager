@@ -1,6 +1,7 @@
+import { useState } from "react";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { 
   Table, 
@@ -12,72 +13,38 @@ import {
 } from "@/components/ui/table";
 import { FileText, Plus, Download, ExternalLink, Filter, Search, Calendar } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import bgImage from "@assets/generated_images/dark_abstract_technical_grid_background.png";
 
-const mockDeliverables = [
-  {
-    id: "del-1023",
-    title: "Q1 Business Review Deck",
-    client: "Wayne Enterprises",
-    type: "Presentation",
-    status: "Draft",
-    dueDate: "2025-04-15",
-    assignee: "Bruce W.",
-    progress: 45
-  },
-  {
-    id: "del-1024",
-    title: "API Integration Guide v2.0",
-    client: "Stark Industries",
-    type: "Documentation",
-    status: "Review",
-    dueDate: "2025-04-10",
-    assignee: "Tony S.",
-    progress: 90
-  },
-  {
-    id: "del-1025",
-    title: "Monthly Usage Report - March",
-    client: "Oscorp",
-    type: "Report",
-    status: "Completed",
-    dueDate: "2025-03-31",
-    assignee: "Harry O.",
-    progress: 100
-  },
-  {
-    id: "del-1026",
-    title: "Security Audit Findings",
-    client: "LexCorp",
-    type: "Audit",
-    status: "In Progress",
-    dueDate: "2025-04-20",
-    assignee: "Lex L.",
-    progress: 60
-  },
-  {
-    id: "del-1027",
-    title: "Custom Dashboard Specs",
-    client: "Cyberdyne Systems",
-    type: "Spec Sheet",
-    status: "Pending",
-    dueDate: "2025-04-25",
-    assignee: "Sarah C.",
-    progress: 10
-  },
-  {
-    id: "del-1028",
-    title: "Q2 Roadmap Presentation",
-    client: "Umbrella Corp",
-    type: "Presentation",
-    status: "Draft",
-    dueDate: "2025-05-01",
-    assignee: "Albert W.",
-    progress: 25
-  }
-];
-
 export default function DeliverablesPage() {
+  const [deliverables, setDeliverables] = useState<any[]>([]);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [newDeliverable, setNewDeliverable] = useState({
+    title: "",
+    client: "",
+    type: "",
+    dueDate: ""
+  });
+
+  const handleCreate = (e: React.FormEvent) => {
+    e.preventDefault();
+    const item = {
+      id: `del-${Math.floor(Math.random() * 9000) + 1000}`,
+      title: newDeliverable.title,
+      client: newDeliverable.client,
+      type: newDeliverable.type,
+      status: "Draft",
+      dueDate: newDeliverable.dueDate,
+      assignee: "Unassigned",
+      progress: 0
+    };
+    setDeliverables([item, ...deliverables]);
+    setIsDialogOpen(false);
+    setNewDeliverable({ title: "", client: "", type: "", dueDate: "" });
+  };
+
   return (
     <div className="min-h-screen bg-background text-foreground font-sans overflow-hidden relative">
       {/* Background Texture */}
@@ -105,9 +72,70 @@ export default function DeliverablesPage() {
             <Button variant="outline" className="gap-2">
               <Download className="w-4 h-4" /> Export
             </Button>
-            <Button className="gap-2 shadow-lg shadow-primary/20">
-              <Plus className="w-4 h-4" /> New Deliverable
-            </Button>
+            
+            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+              <DialogTrigger asChild>
+                <Button className="gap-2 shadow-lg shadow-primary/20">
+                  <Plus className="w-4 h-4" /> New Deliverable
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Create New Deliverable</DialogTitle>
+                </DialogHeader>
+                <form onSubmit={handleCreate} className="space-y-4 mt-4">
+                  <div className="space-y-2">
+                    <Label>Title</Label>
+                    <Input 
+                      placeholder="e.g. Q1 Business Review" 
+                      value={newDeliverable.title}
+                      onChange={e => setNewDeliverable({...newDeliverable, title: e.target.value})}
+                      required
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Client</Label>
+                    <Input 
+                      placeholder="e.g. Wayne Enterprises" 
+                      value={newDeliverable.client}
+                      onChange={e => setNewDeliverable({...newDeliverable, client: e.target.value})}
+                      required
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label>Type</Label>
+                      <Select 
+                        value={newDeliverable.type}
+                        onValueChange={val => setNewDeliverable({...newDeliverable, type: val})}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select type" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Presentation">Presentation</SelectItem>
+                          <SelectItem value="Report">Report</SelectItem>
+                          <SelectItem value="Documentation">Documentation</SelectItem>
+                          <SelectItem value="Audit">Audit</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Due Date</Label>
+                      <Input 
+                        type="date"
+                        value={newDeliverable.dueDate}
+                        onChange={e => setNewDeliverable({...newDeliverable, dueDate: e.target.value})}
+                        required
+                      />
+                    </div>
+                  </div>
+                  <DialogFooter className="pt-4">
+                    <Button type="submit">Create Deliverable</Button>
+                  </DialogFooter>
+                </form>
+              </DialogContent>
+            </Dialog>
           </div>
         </div>
 
@@ -125,72 +153,89 @@ export default function DeliverablesPage() {
         </div>
 
         {/* Table */}
-        <Card className="border-border bg-card/50 overflow-hidden">
-          <Table>
-            <TableHeader>
-              <TableRow className="hover:bg-transparent border-border/50">
-                <TableHead className="w-[100px] font-mono text-xs uppercase tracking-wider">ID</TableHead>
-                <TableHead className="font-mono text-xs uppercase tracking-wider">Title</TableHead>
-                <TableHead className="font-mono text-xs uppercase tracking-wider">Client</TableHead>
-                <TableHead className="font-mono text-xs uppercase tracking-wider">Type</TableHead>
-                <TableHead className="font-mono text-xs uppercase tracking-wider">Status</TableHead>
-                <TableHead className="font-mono text-xs uppercase tracking-wider">Due Date</TableHead>
-                <TableHead className="font-mono text-xs uppercase tracking-wider">Progress</TableHead>
-                <TableHead className="w-[50px]"></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {mockDeliverables.map((item) => (
-                <TableRow key={item.id} className="hover:bg-muted/50 border-border/50 group">
-                  <TableCell className="font-mono text-xs text-muted-foreground">
-                    {item.id}
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-2">
-                      <FileText className="w-4 h-4 text-primary/70" />
-                      <span className="font-medium">{item.title}</span>
-                    </div>
-                  </TableCell>
-                  <TableCell>{item.client}</TableCell>
-                  <TableCell>
-                    <Badge variant="outline" className="font-normal text-xs">
-                      {item.type}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <div className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border ${
-                      item.status === 'Completed' ? 'bg-green-500/10 text-green-400 border-green-500/20' :
-                      item.status === 'In Progress' ? 'bg-blue-500/10 text-blue-400 border-blue-500/20' :
-                      item.status === 'Review' ? 'bg-purple-500/10 text-purple-400 border-purple-500/20' :
-                      'bg-yellow-500/10 text-yellow-400 border-yellow-500/20'
-                    }`}>
-                      {item.status}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-2 text-muted-foreground text-xs">
-                      <Calendar className="w-3 h-3" />
-                      {item.dueDate}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="w-full max-w-[100px] h-1.5 bg-secondary rounded-full overflow-hidden">
-                      <div 
-                        className="h-full bg-primary transition-all duration-500" 
-                        style={{ width: `${item.progress}%` }}
-                      />
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Button variant="ghost" size="sm" className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100">
-                      <ExternalLink className="w-4 h-4" />
-                    </Button>
-                  </TableCell>
+        {deliverables.length === 0 ? (
+          <Card className="border-dashed border-2 border-border/50 bg-transparent">
+            <CardContent className="flex flex-col items-center justify-center h-64 text-center p-6">
+              <div className="w-16 h-16 rounded-full bg-muted/30 flex items-center justify-center mb-4">
+                <FileText className="w-8 h-8 text-muted-foreground" />
+              </div>
+              <h3 className="text-lg font-medium text-foreground mb-2">No deliverables found</h3>
+              <p className="text-sm text-muted-foreground max-w-sm mb-6">
+                Create your first deliverable to start tracking client projects and deadlines.
+              </p>
+              <Button onClick={() => setIsDialogOpen(true)} variant="secondary">
+                <Plus className="w-4 h-4 mr-2" /> New Deliverable
+              </Button>
+            </CardContent>
+          </Card>
+        ) : (
+          <Card className="border-border bg-card/50 overflow-hidden">
+            <Table>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent border-border/50">
+                  <TableHead className="w-[100px] font-mono text-xs uppercase tracking-wider">ID</TableHead>
+                  <TableHead className="font-mono text-xs uppercase tracking-wider">Title</TableHead>
+                  <TableHead className="font-mono text-xs uppercase tracking-wider">Client</TableHead>
+                  <TableHead className="font-mono text-xs uppercase tracking-wider">Type</TableHead>
+                  <TableHead className="font-mono text-xs uppercase tracking-wider">Status</TableHead>
+                  <TableHead className="font-mono text-xs uppercase tracking-wider">Due Date</TableHead>
+                  <TableHead className="font-mono text-xs uppercase tracking-wider">Progress</TableHead>
+                  <TableHead className="w-[50px]"></TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Card>
+              </TableHeader>
+              <TableBody>
+                {deliverables.map((item) => (
+                  <TableRow key={item.id} className="hover:bg-muted/50 border-border/50 group">
+                    <TableCell className="font-mono text-xs text-muted-foreground">
+                      {item.id}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <FileText className="w-4 h-4 text-primary/70" />
+                        <span className="font-medium">{item.title}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell>{item.client}</TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className="font-normal text-xs">
+                        {item.type}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <div className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border ${
+                        item.status === 'Completed' ? 'bg-green-500/10 text-green-400 border-green-500/20' :
+                        item.status === 'In Progress' ? 'bg-blue-500/10 text-blue-400 border-blue-500/20' :
+                        item.status === 'Review' ? 'bg-purple-500/10 text-purple-400 border-purple-500/20' :
+                        'bg-yellow-500/10 text-yellow-400 border-yellow-500/20'
+                      }`}>
+                        {item.status}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2 text-muted-foreground text-xs">
+                        <Calendar className="w-3 h-3" />
+                        {item.dueDate}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="w-full max-w-[100px] h-1.5 bg-secondary rounded-full overflow-hidden">
+                        <div 
+                          className="h-full bg-primary transition-all duration-500" 
+                          style={{ width: `${item.progress}%` }}
+                        />
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Button variant="ghost" size="sm" className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100">
+                        <ExternalLink className="w-4 h-4" />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </Card>
+        )}
       </main>
     </div>
   );
