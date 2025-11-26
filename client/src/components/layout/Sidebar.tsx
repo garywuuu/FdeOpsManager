@@ -58,10 +58,20 @@ export function Sidebar() {
       </div>
 
       <div className="p-4 border-t border-sidebar-border">
-        <Button variant="ghost" className="w-full justify-start gap-3 text-sidebar-foreground/70 hover:text-sidebar-foreground">
-          <Settings className="w-4 h-4" />
-          Settings
-        </Button>
+        <Link href="/settings">
+          <Button 
+            variant="ghost" 
+            className={cn(
+              "w-full justify-start gap-3",
+              location === "/settings"
+                ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                : "text-sidebar-foreground/70 hover:text-sidebar-foreground"
+            )}
+          >
+            <Settings className="w-4 h-4" />
+            Settings
+          </Button>
+        </Link>
         <Button variant="ghost" className="w-full justify-start gap-3 text-destructive hover:text-destructive hover:bg-destructive/10 mt-1">
           <LogOut className="w-4 h-4" />
           Logout
