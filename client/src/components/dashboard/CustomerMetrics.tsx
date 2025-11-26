@@ -7,8 +7,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-// Empty initial state
-const initialDeliverables: any[] = [];
+// Initial mock data
+const initialDeliverables = [
+  { client: "Wayne Ent.", type: "QBR Deck", status: "Draft", due: "Today" },
+  { client: "Stark Ind.", type: "Integration", status: "Review", due: "Tomorrow" },
+  { client: "Oscorp", type: "Report", status: "Pending", due: "In 2 days" },
+];
 
 export function CustomerMetrics() {
   const [deliverables, setDeliverables] = useState(initialDeliverables);

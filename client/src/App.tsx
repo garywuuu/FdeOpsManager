@@ -9,6 +9,7 @@ import WorkflowsPage from "@/pages/workflows";
 import PipelinesPage from "@/pages/pipelines";
 import EvalsPage from "@/pages/evals";
 import CustomersPage from "@/pages/customers";
+import DeliverablesPage from "@/pages/deliverables";
 import SettingsPage from "@/pages/settings";
 
 function Router() {
@@ -19,6 +20,7 @@ function Router() {
       <Route path="/pipelines" component={PipelinesPage} />
       <Route path="/evals" component={EvalsPage} />
       <Route path="/customers" component={CustomersPage} />
+      <Route path="/deliverables" component={DeliverablesPage} />
       <Route path="/settings" component={SettingsPage} />
       <Route component={NotFound} />
     </Switch>
